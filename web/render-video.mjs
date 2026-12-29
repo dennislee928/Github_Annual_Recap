@@ -52,7 +52,8 @@ try {
     const glows = cards.map((card) => {
       const glow = document.createElement("div");
       glow.style.cssText = "position:absolute;inset:-200px;z-index:0;pointer-events:none";
-      card.appendChild(glow);
+      glow.style.zIndex = "0";
+      card.prepend(glow);
       glow.style.position = "absolute";
       return glow;
     });
@@ -119,7 +120,7 @@ try {
   console.log(`Wrote ${mp4}`);
 
   await ffmpeg(["-i", mp4, "-vf",
-    "fps=10,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4", gif]).done;
+    "fps=8,scale=360:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", gif]).done;
   console.log(`Wrote ${gif}`);
 } finally {
   await browser?.close();
