@@ -48,6 +48,14 @@ try {
     const back = (x) => { const t = clamp(x) - 1; return 1 + 2.7 * t * t * t + 1.7 * t * t; };
     const ITEMS = "h2, .story-icon, .story-kpi, .story-total, .stat-item, .story-list .row, .story-lang-item, .story-big-pr, .story-stat-large, .dist-item, .achievement-item, .badge-item, .story-heatmap-container, .story-octocat";
     const NUMBERS = ".story-kpi .value, .story-total .value, .story-stat-large .value, #streak";
+    // Drifting colour blobs behind the content; the content keeps its own colours.
+    const glows = cards.map((card) => {
+      const glow = document.createElement("div");
+      glow.style.cssText = "position:absolute;inset:-200px;z-index:0;pointer-events:none";
+      card.appendChild(glow);
+      glow.style.position = "absolute";
+      return glow;
+    });
     const scenes = cards.map((card) => ({
       card,
       items: [...card.querySelectorAll(ITEMS)],
@@ -65,7 +73,11 @@ try {
       const exit = clamp((ms - (duration - 250)) / 250);
       s.card.style.opacity = String(out(ms / 250) * (1 - exit));
       s.card.style.transform = `scale(${1.06 - 0.06 * out(ms / 600) - 0.04 * exit})`;
-      s.card.style.filter = `hue-rotate(${(index * 47) % 360 + (ms / duration) * 25}deg)`;
+      const hue = (index * 67 + 260) % 360;
+      const drift = (ms / duration) * 30;
+      glows[index].style.background =
+        `radial-gradient(900px 900px at ${20 + drift}% 18%, hsla(${hue},85%,55%,.38), transparent 62%),` +
+        `radial-gradient(900px 900px at ${85 - drift}% 80%, hsla(${(hue + 90) % 360},85%,55%,.28), transparent 62%)`;
       const step = Math.min(110, 1100 / Math.max(1, s.items.length));
       s.items.forEach((n, k) => {
         const t = (ms - 150 - k * step) / 450;
@@ -88,7 +100,7 @@ try {
   const seconds = Math.min(3.5, MAX_SECONDS / count);
   const frames = Math.floor(seconds * FPS);
   const encoder = ffmpeg(["-f", "image2pipe", "-framerate", String(FPS), "-i", "-",
-    "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4], "pipe");
+    "-vf", "scale=in_range=full:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4], "pipe");
   let failure;
   encoder.done.catch((e) => { failure = e; });
   encoder.p.stdin.on("error", () => {});

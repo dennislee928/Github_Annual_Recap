@@ -27,7 +27,7 @@ export function renderInsights(recap, { story }) {
   const container = document.querySelector(story ? ".story-container" : ".grid");
   let index = container.querySelectorAll(story ? ".story-card" : ".card").length;
 
-  const card = (title, rows) => {
+  const card = (title, rows, hero) => {
     if (!rows.length) return;
     index += 1;
     const n = String(index).padStart(2, "0");
@@ -35,24 +35,28 @@ export function renderInsights(recap, { story }) {
     if (story) section.id = `card-${n}`;
     const head = el("div", story ? "story-header" : "");
     head.appendChild(el("h2", "", `${n} / ${title}`));
-    const list = el("div", story ? "story-list" : "list");
+    const list = el("div", story ? "story-list insight" : "list");
     for (const [name, value] of rows) {
       const row = el("div", "row");
       row.append(el("div", "name", name), el("div", "meta", value));
       list.appendChild(row);
     }
-    section.append(head, list);
+    section.append(head);
+    if (hero) {
+      const box = el("div", story ? "story-stat-large hero" : "kpi");
+      box.append(el("div", "value", hero[0]), el("div", "label", hero[1]));
+      section.appendChild(box);
+    }
+    section.appendChild(list);
     if (story) section.appendChild(el("div", "story-badges"));
     container.appendChild(section);
   };
 
   const p = ins.personality;
   card("Your developer personality", [
-    [p.name, ""],
-    [p.reason, ""],
     ["Time zone", p.time_zone],
     ["Weekend share", `${Math.round(p.weekend_share * 100)}%`],
-  ]);
+  ], [p.name, p.reason]);
 
   card("Month by month", (ins.monthly || []).map((m, i) => [MONTHS[i], num(m.count)]));
 
@@ -70,7 +74,7 @@ export function renderInsights(recap, { story }) {
   card("Versus the same period last year", (ins.year_over_year || []).map((c) =>
     [c.label, `${num(c.previous)} → ${num(c.current)} (${change(c.current, c.previous)})`]));
 
-  card("Organizations", (ins.organizations || []).map((o) => [o.name, `${num(o.count)} contributions`]));
-  card("Who reviewed your PRs", (ins.collaborators || []).map((c) => [`@${c.name}`, `${num(c.count)} PRs`]));
+  card("Organizations", (ins.organizations || []).map((o) => [o.name, `${num(o.count)} ${o.count === 1 ? "contribution" : "contributions"}`]));
+  card("Who reviewed your PRs", (ins.collaborators || []).map((c) => [`@${c.name}`, `${num(c.count)} ${c.count === 1 ? "PR" : "PRs"}`]));
   card("Badges", (ins.badges || []).map((b) => [`${b.name} · ${b.tier}`, b.detail]));
 }

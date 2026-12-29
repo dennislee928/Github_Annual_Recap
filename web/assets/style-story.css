@@ -269,7 +269,7 @@ body{
   flex-direction: column;
   gap: 16px;
   margin: 30px 0;
-  max-height: 1000px;
+  max-height: 1400px;
   overflow-y: auto;
 }
 
@@ -487,3 +487,8 @@ body{
 .story-card:not(:first-child){
   display: none;
 }
+
+.story-list.insight .row{ padding: 28px 0; }
+.story-list.insight .name{ font-size: 32px; }
+.story-list.insight .meta{ font-size: 30px; }
+.story-stat-large.hero .value{ font-size: 90px; }
