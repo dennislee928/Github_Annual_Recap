@@ -51,11 +51,12 @@ try {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1080 } });
 
-  const reportUrl = `http://127.0.0.1:${port}/report.html?data=recap_2025.json`;
+  const reportUrl = `http://127.0.0.1:${port}/report.html?data=recap.json`;
   await page.goto(reportUrl, { waitUntil: "networkidle" });
 
   // Ensure JS rendered
   await page.waitForSelector(".card", { timeout: 15000 });
+  await page.waitForFunction(() => document.getElementById("t_commits").textContent !== "—", null, { timeout: 10000 });
 
   // Screenshot each card
   const cards = await page.$$(".card");

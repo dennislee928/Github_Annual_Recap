@@ -1,3 +1,5 @@
+import { fillHeader, renderInsights } from "./insights.js";
+
 function qs(name) {
   const u = new URL(window.location.href);
   return u.searchParams.get(name);
@@ -69,10 +71,11 @@ function calculateAchievements(recap) {
 }
 
 async function main(){
-  const dataFile = qs("data") || "recap_2025.json";
+  const dataFile = qs("data") || "recap.json";
   const res = await fetch(`./${dataFile}`);
   if (!res.ok) throw new Error(`Failed to load ${dataFile}: ${res.status}`);
   const recap = await res.json();
+  fillHeader(recap);
 
   document.getElementById("user").textContent = recap.meta.user;
   document.getElementById("year").textContent = recap.meta.year;
@@ -241,6 +244,8 @@ if (rr) {
       list.appendChild(row);
     });
   }
+
+  renderInsights(recap, { story: false });
 }
 
 main().catch((e)=>{

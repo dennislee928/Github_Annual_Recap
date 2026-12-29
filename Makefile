@@ -1,7 +1,7 @@
 .PHONY: recap render all clean
 
 recap:
-	go run ./cmd/recap --user dennislee928 --year 2025 --out ./web/recap_2025.json
+	go run ./cmd/recap --user $(or $(RECAP_USER),dennislee928) --year $(or $(YEAR),0) --tz Asia/Taipei
 
 render:
 	cd web && npm install && npx playwright install chromium && npm run render
@@ -9,4 +9,4 @@ render:
 all: recap render
 
 clean:
-	rm -rf web/out web/recap_2025.json
+	rm -rf web/out web/recap.json

@@ -1,0 +1,63 @@
+name: Annual recap
+
+on:
+  schedule:
+    - cron: '0 4 30 12 *' # Dec 30, 12:00 Asia/Taipei
+  workflow_dispatch:
+    inputs:
+      user:
+        description: GitHub login (default is the repository owner)
+        required: false
+      year:
+        description: Year (default is the current year, or the previous one in January)
+        required: false
+      include_private:
+        description: Show private repo names. Artifacts of a public repo can be downloaded by any signed-in GitHub user.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  recap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Collect data
+        env:
+          GITHUB_TOKEN: ${{ secrets.RECAP_TOKEN }}
+          RECAP_USER: ${{ inputs.user || github.repository_owner }}
+          RECAP_YEAR: ${{ inputs.year || '0' }}
+          INCLUDE_PRIVATE: ${{ inputs.include_private || false }}
+        run: |
+          if [ -z "$GITHUB_TOKEN" ]; then
+            echo "::error::Add a repository secret named RECAP_TOKEN (classic PAT with repo and read:user; add read:org for org data)."
+            exit 1
+          fi
+          go run ./cmd/recap --user "$RECAP_USER" --year "$RECAP_YEAR" --tz Asia/Taipei \
+            --include-private="$INCLUDE_PRIVATE" --out web/recap.json
+      - name: Render cards
+        working-directory: web
+        run: |
+          rm -rf out
+          npm ci
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk fonts-noto-color-emoji ffmpeg
+          npm run render:all
+          cp recap.json out/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: github-recap
+          path: web/out
+          if-no-files-found: error
+          retention-days: 90

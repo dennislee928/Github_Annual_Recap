@@ -1486,7 +1486,7 @@
   },
   "top_repos": [
     {
-      "repo": "Twister5-com-tw-Dev-dep/bde_ai_web",
+      "repo": "private repository #1",
       "commit_count": 1341,
       "pr_count": 8,
       "issue_count": 11,
@@ -1495,7 +1495,7 @@
       "total_activity": 1365
     },
     {
-      "repo": "cyber-security-dev-dep-mitake-com-tw/Local_IPS-IDS",
+      "repo": "private repository #2",
       "commit_count": 350,
       "pr_count": 0,
       "issue_count": 0,
@@ -1513,7 +1513,7 @@
       "total_activity": 365
     },
     {
-      "repo": "cyber-security-dev-dep-mitake-com-tw/pandora_box_pc_agent",
+      "repo": "private repository #3",
       "commit_count": 296,
       "pr_count": 16,
       "issue_count": 3,
@@ -1522,7 +1522,7 @@
       "total_activity": 332
     },
     {
-      "repo": "dennislee928/carboon-trade-backend",
+      "repo": "private repository #4",
       "commit_count": 307,
       "pr_count": 6,
       "issue_count": 0,
@@ -1567,7 +1567,7 @@
       "total_activity": 269
     },
     {
-      "repo": "dennislee928/Sunny_Box_Protector",
+      "repo": "private repository #5",
       "commit_count": 265,
       "pr_count": 0,
       "issue_count": 0,
@@ -1576,7 +1576,7 @@
       "total_activity": 265
     },
     {
-      "repo": "cyber-security-dev-dep-mitake-com-tw/Cloud_Console_IDS-IPS",
+      "repo": "private repository #6",
       "commit_count": 190,
       "pr_count": 16,
       "issue_count": 1,
@@ -1671,21 +1671,6 @@
     "total": 102,
     "by_repo": [
       {
-        "repo": "cyber-security-dev-dep-mitake-com-tw/Local_IPS-IDS",
-        "count": 37,
-        "is_private": true
-      },
-      {
-        "repo": "cyber-security-dev-dep-mitake-com-tw/pandora_box_pc_agent",
-        "count": 17,
-        "is_private": true
-      },
-      {
-        "repo": "cyber-security-dev-dep-mitake-com-tw/Cloud_Console_IDS-IPS",
-        "count": 11,
-        "is_private": true
-      },
-      {
         "repo": "estateangela/mindhelp",
         "count": 10,
         "is_private": false
@@ -1694,11 +1679,6 @@
         "repo": "dennislee928/Hexstrike-AI",
         "count": 9,
         "is_private": false
-      },
-      {
-        "repo": "Twister5-com-tw-Dev-dep/bde_ai_web",
-        "count": 5,
-        "is_private": true
       },
       {
         "repo": "dennislee928/Personal-OS-Focus-Flow",
@@ -2343,14 +2323,6 @@
         "is_private": false
       },
       {
-        "repo": "dennislee928/Jason_Adult_Only",
-        "stars_gained_in_year": 3,
-        "forks_gained_in_year": 0,
-        "stars_now": 3,
-        "forks_now": 0,
-        "is_private": false
-      },
-      {
         "repo": "dennislee928/recent_project_unable_directly_show_codes",
         "stars_gained_in_year": 3,
         "forks_gained_in_year": 0,
@@ -2864,14 +2836,6 @@
       },
       {
         "repo": "dennislee928/tw-greenweb",
-        "stars_gained_in_year": 0,
-        "forks_gained_in_year": 0,
-        "stars_now": 0,
-        "forks_now": 0,
-        "is_private": false
-      },
-      {
-        "repo": "dennislee928/Self_Adult_Content",
         "stars_gained_in_year": 0,
         "forks_gained_in_year": 0,
         "stars_now": 0,

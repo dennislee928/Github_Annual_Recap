@@ -1,8 +1,8 @@
-\
 package githubapi
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"sort"
@@ -15,6 +15,15 @@ import (
 	"golang.org/x/oauth2"
 )
 
+// errKind drops the request URL, which contains the repo name.
+func errKind(err error) string {
+	var e *github.ErrorResponse
+	if errors.As(err, &e) && e.Response != nil {
+		return fmt.Sprintf("HTTP %d", e.Response.StatusCode)
+	}
+	return "request error"
+}
+
 func (c *Client) rest() *github.Client {
 	ts := oauth2.StaticTokenSource(&oauth2.Token{AccessToken: c.cfg.Token})
 	tc := oauth2.NewClient(context.Background(), ts)
@@ -24,10 +33,18 @@ func (c *Client) rest() *github.Client {
 
 func (c *Client) FetchLanguagesForContributedRepos(cc *model.ContributionsCollection) (model.LanguageBytes, error) {
 	repos := map[string]bool{}
-	for k := range cc.ByRepoCommits { repos[k] = true }
-	for k := range cc.ByRepoPRs { repos[k] = true }
-	for k := range cc.ByRepoIssues { repos[k] = true }
-	for k := range cc.ByRepoReviews { repos[k] = true }
+	for k := range cc.ByRepoCommits {
+		repos[k] = true
+	}
+	for k := range cc.ByRepoPRs {
+		repos[k] = true
+	}
+	for k := range cc.ByRepoIssues {
+		repos[k] = true
+	}
+	for k := range cc.ByRepoReviews {
+		repos[k] = true
+	}
 
 	client := c.rest()
 
@@ -35,7 +52,9 @@ func (c *Client) FetchLanguagesForContributedRepos(cc *model.ContributionsCollec
 	jobs := make([]job, 0, len(repos))
 	for full := range repos {
 		parts := strings.Split(full, "/")
-		if len(parts) != 2 { continue }
+		if len(parts) != 2 {
+			continue
+		}
 		jobs = append(jobs, job{owner: parts[0], repo: parts[1]})
 	}
 
@@ -52,13 +71,13 @@ func (c *Client) FetchLanguagesForContributedRepos(cc *model.ContributionsCollec
 		go func(j job) {
 			defer wg.Done()
 			sem <- struct{}{}
-			defer func(){ <-sem }()
+			defer func() { <-sem }()
 
 			langs, _, err := client.Repositories.ListLanguages(context.Background(), j.owner, j.repo)
 			if err != nil {
 				mu.Lock()
 				if firstErr == nil {
-					firstErr = fmt.Errorf("list languages %s/%s: %w", j.owner, j.repo, err)
+					firstErr = fmt.Errorf("list languages failed for at least one repo: %s", errKind(err))
 				}
 				mu.Unlock()
 				return
@@ -80,25 +99,29 @@ func (c *Client) CalcStarsForksGainedOwnedRepos(login string, from, to time.Time
 	// list owned repos
 	var allRepos []*github.Repository
 	opt := &github.RepositoryListByUserOptions{
-		Type: "owner",
+		Type:        "owner",
 		ListOptions: github.ListOptions{PerPage: 100},
 	}
 	for {
 		repos, resp, err := client.Repositories.ListByUser(context.Background(), login, opt)
-		if err != nil { return nil, err }
+		if err != nil {
+			return nil, err
+		}
 		allRepos = append(allRepos, repos...)
-		if resp.NextPage == 0 { break }
+		if resp.NextPage == 0 {
+			break
+		}
 		opt.Page = resp.NextPage
 	}
 
 	metrics := &model.GrowthMetrics{
-		Year: from.Year(),
+		Year:  from.Year(),
 		Repos: make([]model.GrowthRepo, 0, len(allRepos)),
-		Note: "Stars gained derived from stargazer timestamps when available; forks gained derived from fork creation timestamps. Private repo stars/forks are usually not meaningful. Use --skip-growth to disable.",
+		Note:  "Stars gained derived from stargazer timestamps when available; forks gained derived from fork creation timestamps. Private repo stars/forks are usually not meaningful. Use --skip-growth to disable.",
 	}
 
-	type result struct{
-		gr model.GrowthRepo
+	type result struct {
+		gr  model.GrowthRepo
 		err error
 	}
 	sem := make(chan struct{}, 4)
@@ -107,20 +130,22 @@ func (c *Client) CalcStarsForksGainedOwnedRepos(login string, from, to time.Time
 
 	for _, r := range allRepos {
 		r := r
-		if r.GetName() == "" || r.GetOwner() == nil { continue }
+		if r.GetName() == "" || r.GetOwner() == nil {
+			continue
+		}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			sem <- struct{}{}
-			defer func(){ <-sem }()
+			defer func() { <-sem }()
 			owner := r.GetOwner().GetLogin()
 			repo := r.GetName()
 			full := fmt.Sprintf("%s/%s", owner, repo)
 
 			gr := model.GrowthRepo{
-				Repo: full,
-				StarsNow: r.GetStargazersCount(),
-				ForksNow: r.GetForksCount(),
+				Repo:      full,
+				StarsNow:  r.GetStargazersCount(),
+				ForksNow:  r.GetForksCount(),
 				IsPrivate: r.GetPrivate(),
 			}
 
@@ -128,7 +153,7 @@ func (c *Client) CalcStarsForksGainedOwnedRepos(login string, from, to time.Time
 			starsGained, err := c.countStarsInRange(client, owner, repo, from, to)
 			if err != nil {
 				// keep going, but report error
-				outCh <- result{gr: gr, err: fmt.Errorf("stars %s: %w", full, err)}
+				outCh <- result{gr: gr, err: fmt.Errorf("stars lookup failed: %s", errKind(err))}
 				return
 			}
 			gr.StarsGainedInYear = starsGained
@@ -136,7 +161,7 @@ func (c *Client) CalcStarsForksGainedOwnedRepos(login string, from, to time.Time
 			// forks gained in year: /forks list includes CreatedAt
 			forksGained, err := c.countForksInRange(client, owner, repo, from, to)
 			if err != nil {
-				outCh <- result{gr: gr, err: fmt.Errorf("forks %s: %w", full, err)}
+				outCh <- result{gr: gr, err: fmt.Errorf("forks lookup failed: %s", errKind(err))}
 				return
 			}
 			gr.ForksGainedInYear = forksGained
@@ -183,13 +208,17 @@ func (c *Client) countStarsInRange(client *github.Client, owner, repo string, fr
 			return count, err
 		}
 		for _, s := range sg {
-			if s.StarredAt == nil { continue }
+			if s.StarredAt == nil {
+				continue
+			}
 			t := s.StarredAt.Time
 			if !t.Before(from) && !t.After(to) {
 				count++
 			}
 		}
-		if resp.NextPage == 0 { break }
+		if resp.NextPage == 0 {
+			break
+		}
 		opt.Page = resp.NextPage
 	}
 	return count, nil
@@ -197,7 +226,7 @@ func (c *Client) countStarsInRange(client *github.Client, owner, repo string, fr
 
 func (c *Client) countForksInRange(client *github.Client, owner, repo string, from, to time.Time) (int, error) {
 	opt := &github.RepositoryListForksOptions{
-		Sort: "newest",
+		Sort:        "newest",
 		ListOptions: github.ListOptions{PerPage: 100},
 	}
 	count := 0
@@ -217,7 +246,9 @@ func (c *Client) countForksInRange(client *github.Client, owner, repo string, fr
 				return count, nil
 			}
 		}
-		if resp.NextPage == 0 { break }
+		if resp.NextPage == 0 {
+			break
+		}
 		opt.Page = resp.NextPage
 	}
 	return count, nil

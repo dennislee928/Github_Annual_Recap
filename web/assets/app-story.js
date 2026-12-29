@@ -1,3 +1,5 @@
+import { fillHeader, renderInsights } from "./insights.js";
+
 function qs(name) {
   const u = new URL(window.location.href);
   return u.searchParams.get(name);
@@ -78,10 +80,10 @@ function calculateAdditionalStats(recap) {
   // Total repos contributed to
   const repoSet = new Set();
   (recap.top_repos || []).forEach(r => repoSet.add(r.repo));
-  stats.totalRepos = repoSet.size;
+  stats.totalRepos = recap.insights?.total_repos ?? repoSet.size;
   
   // Average contributions per day
-  const daysInYear = 365;
+  const daysInYear = recap.calendar?.days?.length || 365;
   const totalContribs = recap.totals?.overall || 0;
   stats.avgPerDay = (totalContribs / daysInYear).toFixed(1);
   
@@ -134,10 +136,11 @@ function renderBadges(containerId, achievements) {
 }
 
 async function main(){
-  const dataFile = qs("data") || "recap_2025.json";
+  const dataFile = qs("data") || "recap.json";
   const res = await fetch(`./${dataFile}`);
   if (!res.ok) throw new Error(`Failed to load ${dataFile}: ${res.status}`);
   const recap = await res.json();
+  fillHeader(recap);
 
   // Calculate achievements
   const achievements = calculateAchievements(recap);
@@ -321,6 +324,8 @@ async function main(){
     `;
     achievementsContainer.appendChild(item);
   });
+
+  renderInsights(recap, { story: true });
 }
 
 main().catch((e)=>{

@@ -113,7 +113,7 @@ func BuildRecap(user string, year int, cc *model.ContributionsCollection, prs []
 
 	// Languages
 	recap.Languages.WeightedBytes = langs
-	recap.Languages.Note = "Language bytes are aggregated from the current repo language breakdown (not time-series). Weighted by bytes across repos you contributed to in 2025."
+	recap.Languages.Note = "Language bytes are aggregated from the current repo language breakdown (not time-series). Weighted by bytes across repos you contributed to this year."
 	recap.Languages.Top = topLanguages(langs, 10)
 
 	recap.Growth = growth
@@ -127,7 +127,9 @@ func longestStreak(days []model.ContributionDay) int {
 	for _, d := range days {
 		if d.Count > 0 {
 			cur++
-			if cur > best { best = cur }
+			if cur > best {
+				best = cur
+			}
 		} else {
 			cur = 0
 		}
@@ -136,13 +138,15 @@ func longestStreak(days []model.ContributionDay) int {
 }
 
 func mostProductiveDay(days []model.ContributionDay) model.ContributionDay {
-	best := model.ContributionDay{Date:"", Count:-1}
+	best := model.ContributionDay{Date: "", Count: -1}
 	for _, d := range days {
 		if d.Count > best.Count {
 			best = d
 		}
 	}
-	if best.Count < 0 { best.Count = 0 }
+	if best.Count < 0 {
+		best.Count = 0
+	}
 	return best
 }
 
@@ -150,7 +154,9 @@ func mostProductiveISOWeek(days []model.ContributionDay) (string, int) {
 	weekSum := map[string]int{}
 	for _, d := range days {
 		t, err := time.Parse("2006-01-02", d.Date)
-		if err != nil { continue }
+		if err != nil {
+			continue
+		}
 		y, w := t.ISOWeek()
 		key := fmtISOWeek(y, w)
 		weekSum[key] += d.Count
@@ -163,7 +169,9 @@ func mostProductiveISOWeek(days []model.ContributionDay) (string, int) {
 			bestKey = k
 		}
 	}
-	if best < 0 { best = 0 }
+	if best < 0 {
+		best = 0
+	}
 	return bestKey, best
 }
 
@@ -194,7 +202,9 @@ func hourHistogramIssues(issues []model.IssueItem) map[string]int {
 }
 
 func fmt2(n int) string {
-	if n < 10 { return "0" + strconv.Itoa(n) }
+	if n < 10 {
+		return "0" + strconv.Itoa(n)
+	}
 	return strconv.Itoa(n)
 }
 
@@ -209,16 +219,21 @@ func topReviewsByRepo(m map[string]model.RepoContribLite) []model.RepoContribLit
 		}
 		return out[i].Count > out[j].Count
 	})
-	if len(out) > 8 { out = out[:8] }
+	if len(out) > 8 {
+		out = out[:8]
+	}
 	return out
 }
 
-func topLanguages(langs model.LanguageBytes, n int) []struct{
-	Language string `json:"language"`
-	Bytes int64 `json:"bytes"`
-	Share float64 `json:"share"`
+func topLanguages(langs model.LanguageBytes, n int) []struct {
+	Language string  `json:"language"`
+	Bytes    int64   `json:"bytes"`
+	Share    float64 `json:"share"`
 } {
-	type kv struct{ k string; v int64 }
+	type kv struct {
+		k string
+		v int64
+	}
 	var items []kv
 	var total int64
 	for k, v := range langs {
@@ -226,24 +241,28 @@ func topLanguages(langs model.LanguageBytes, n int) []struct{
 		total += v
 	}
 	sort.Slice(items, func(i, j int) bool {
-		if items[i].v == items[j].v { return items[i].k < items[j].k }
+		if items[i].v == items[j].v {
+			return items[i].k < items[j].k
+		}
 		return items[i].v > items[j].v
 	})
-	if n > len(items) { n = len(items) }
-	out := make([]struct{
-		Language string `json:"language"`
-		Bytes int64 `json:"bytes"`
-		Share float64 `json:"share"`
+	if n > len(items) {
+		n = len(items)
+	}
+	out := make([]struct {
+		Language string  `json:"language"`
+		Bytes    int64   `json:"bytes"`
+		Share    float64 `json:"share"`
 	}, 0, n)
 	for i := 0; i < n; i++ {
 		share := 0.0
 		if total > 0 {
 			share = float64(items[i].v) / float64(total)
 		}
-		out = append(out, struct{
-			Language string `json:"language"`
-			Bytes int64 `json:"bytes"`
-			Share float64 `json:"share"`
+		out = append(out, struct {
+			Language string  `json:"language"`
+			Bytes    int64   `json:"bytes"`
+			Share    float64 `json:"share"`
 		}{Language: items[i].k, Bytes: items[i].v, Share: share})
 	}
 	return out

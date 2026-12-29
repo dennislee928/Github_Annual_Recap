@@ -13,42 +13,57 @@ import (
 )
 
 type Client struct {
-	cfg config.Config
+	cfg  config.Config
 	http *http.Client
 }
 
 func New(cfg config.Config) *Client {
 	return &Client{
-		cfg: cfg,
+		cfg:  cfg,
 		http: &http.Client{Timeout: 45 * time.Second},
 	}
 }
 
 func (c *Client) doGraphQL(ctx context.Context, query string, variables map[string]any, out any) error {
 	payload := map[string]any{
-		"query": query,
+		"query":     query,
 		"variables": variables,
 	}
 	b, _ := json.Marshal(payload)
 
-	req, err := http.NewRequestWithContext(ctx, "POST", c.cfg.GraphQLEnd, bytes.NewReader(b))
-	if err != nil { return err }
-	req.Header.Set("Authorization", "bearer "+c.cfg.Token)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
+	var body []byte
+	for attempt := 1; ; attempt++ {
+		req, err := http.NewRequestWithContext(ctx, "POST", c.cfg.GraphQLEnd, bytes.NewReader(b))
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Authorization", "bearer "+c.cfg.Token)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json")
 
-	resp, err := c.http.Do(req)
-	if err != nil { return err }
-	defer resp.Body.Close()
-
-	body, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode >= 300 {
-		return fmt.Errorf("graphql http %d: %s", resp.StatusCode, string(body))
+		resp, err := c.http.Do(req)
+		status := 0
+		if err == nil {
+			status = resp.StatusCode
+			body, err = io.ReadAll(resp.Body)
+			resp.Body.Close()
+		}
+		if err == nil && status < 300 {
+			break
+		}
+		if attempt < 4 && (err != nil || status >= 500) {
+			time.Sleep(time.Duration(attempt*attempt) * 2 * time.Second)
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		return fmt.Errorf("graphql http %d: %.200s", status, body)
 	}
 
-	var envelope struct{
-		Data json.RawMessage `json:"data"`
-		Errors []struct{
+	var envelope struct {
+		Data   json.RawMessage `json:"data"`
+		Errors []struct {
 			Message string `json:"message"`
 		} `json:"errors"`
 	}

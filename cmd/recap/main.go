@@ -17,11 +17,13 @@ import (
 
 func main() {
 	var (
-		user      = flag.String("user", "", "GitHub username (login)")
-		year      = flag.Int("year", 2025, "Year for recap (e.g., 2025)")
-		out       = flag.String("out", "./web/recap_2025.json", "Output JSON path")
-		skipGrowth = flag.Bool("skip-growth", false, "Skip stars/forks gained calculation (rate-limit heavy)")
-		maxSearch = flag.Int("max-search", 1000, "Max results to pull from GraphQL search queries")
+		user           = flag.String("user", "", "GitHub username (login)")
+		year           = flag.Int("year", 0, "Year for recap (default: current year; previous year during January)")
+		tz             = flag.String("tz", "UTC", "IANA time zone for time-of-day insights, e.g. Asia/Taipei")
+		includePrivate = flag.Bool("include-private", false, "Show private repo names, PR titles and links in the output")
+		out            = flag.String("out", "./web/recap.json", "Output JSON path")
+		skipGrowth     = flag.Bool("skip-growth", false, "Skip stars/forks gained calculation (rate-limit heavy)")
+		maxSearch      = flag.Int("max-search", 5000, "Max results to pull from GraphQL search queries")
 	)
 	flag.Parse()
 
@@ -34,8 +36,24 @@ func main() {
 		log.Fatalf("config error: %v", err)
 	}
 
+	loc, err := time.LoadLocation(*tz)
+	if err != nil {
+		log.Fatalf("--tz: %v", err)
+	}
+	now := time.Now().UTC()
+	if *year == 0 {
+		*year = now.Year()
+		if now.Month() == time.January {
+			*year--
+		}
+	}
+
 	from := time.Date(*year, 1, 1, 0, 0, 0, 0, time.UTC)
 	to := time.Date(*year, 12, 31, 23, 59, 59, 0, time.UTC)
+
+	if to.After(now) {
+		to = now.Truncate(time.Second)
+	}
 
 	client := githubapi.New(cfg)
 
@@ -73,6 +91,30 @@ func main() {
 	}
 
 	recap := analyze.BuildRecap(*user, *year, cc, prs, issuesOpened, issuesClosed, langAgg, growth)
+
+	log.Printf("Fetching previous year, releases and discussions...")
+	prev, err := client.FetchContributionsCollection(*user, from.AddDate(-1, 0, 0), to.AddDate(-1, 0, 0))
+	if err != nil {
+		log.Printf("WARN: previous year: %v", err)
+		prev = nil
+	}
+	releases, err := client.CountReleases(*user, from, to)
+	if err != nil {
+		log.Printf("WARN: releases: %v", err)
+	}
+	discussions, err := client.CountDiscussions(*user, from, to)
+	if err != nil {
+		log.Printf("WARN: discussions: %v", err)
+	}
+
+	analyze.AddInsights(recap, analyze.InsightInput{
+		Current: cc, Previous: prev, PRs: prs, Issues: issuesOpened,
+		Releases: releases, Discussions: discussions, Location: loc,
+		IncludePrivate: *includePrivate,
+	})
+	if !*includePrivate {
+		analyze.Redact(recap, cc, prs)
+	}
 
 	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
 		log.Fatalf("mkdir out dir: %v", err)

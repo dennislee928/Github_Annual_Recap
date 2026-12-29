@@ -51,7 +51,7 @@ try {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
 
-  const reportUrl = `http://127.0.0.1:${port}/report-story.html?data=recap_2025.json`;
+  const reportUrl = `http://127.0.0.1:${port}/report-story.html?data=recap.json`;
   await page.goto(reportUrl, { waitUntil: "networkidle" });
 
   // Wait for cards to be attached to DOM (not necessarily visible)
@@ -61,9 +61,7 @@ try {
   await page.waitForFunction(() => {
     const commits = document.getElementById("t_commits");
     return commits && commits.textContent !== "—" && commits.textContent !== "";
-  }, { timeout: 10000 }).catch(() => {
-    console.warn("Data might not be fully loaded, continuing anyway...");
-  });
+  }, null, { timeout: 10000 });
   
   await page.waitForTimeout(1000);
 

@@ -1,6 +1,6 @@
-# GitHub Recap 2025 (Wrapped-style) — `dennislee928`
+# GitHub Recap (Wrapped-style)
 
-A runnable repo skeleton that generates a **2025 GitHub Recap** (HTML report + shareable PNG cards), using:
+A runnable repo skeleton that generates a **yearly GitHub Recap** (HTML report, PNG cards, MP4/GIF), using:
 - **GitHub GraphQL API** for contribution calendar + contribution totals (commits/PRs/issues/reviews)
 - **GitHub Search (GraphQL)** for PR/Issue details (merge rate, average merge time, biggest PR, etc.)
 - **GitHub REST API** for repo languages + star/fork growth (based on timestamped stargazers & forks where available)
@@ -51,34 +51,41 @@ set -a; source .env; set +a
 
 ### 3) Generate recap JSON
 ```bash
-go run ./cmd/recap --out dist --year 2025 --user Your_Github_UserName
+go run ./cmd/recap --user YOUR_LOGIN --year 2026 --tz Asia/Taipei
 ```
-### if web\recap_2025.json is empty:
-```bash
-Copy-Item -Path "dist" -Destination "web/recap_2025.json" -Force
-```
+Writes `web/recap.json`.
 
-### 4) Render HTML + PNG cards
+### 4) Render HTML, PNG cards, MP4 and GIF
+Video rendering needs `ffmpeg` on your PATH.
 ```bash
 cd web
-npm install
-# Install browser for Playwright
+npm ci
 npx playwright install chromium
-# for generals type
-npm run render
-# for instagram stories
-npm run render:story
-# for both types
-npm run render:all
+npm run render:all   # or: render, render:story, render:video
 ```
 
-Outputs:
-- `web/out/report.html` (shareable report)
-- `web/out/cards/card-01.png` ...`web/out/cards/card-07.png` (shareable cards)
+Outputs in `web/out/`: `report.html`, `cards/*.png`, `instagram/*.png`, `video/recap.mp4`, `video/recap.gif`.
+
+## GitHub Actions
+`.github/workflows/recap.yml` runs on December 30 at 12:00 Asia/Taipei and on demand (**Actions → Annual recap → Run workflow**).
+Add a repository secret `RECAP_TOKEN` (classic PAT: `repo`, `read:user`, `read:org`). Download the `github-recap` artifact from the run.
+Contributions made after the run are missing; re-run in January for the full year.
+
+## Privacy
+Private repository names, PR titles and links are hidden by default; counts still include private work.
+`--include-private` shows them. Do not publish that output.
+
+See [docs/distribution.md](docs/distribution.md) for Marketplace and Instagram notes.
+
+### Also included
+- Developer personality, month-by-month journey, milestones
+- Same-period year-over-year comparison, fixed-threshold badges
+- Organizations, PR reviewers, releases, discussions
 
 ## Useful flags
 - `--skip-growth` : skip stars/forks gained calculation (faster, fewer API calls)
-- `--max-search 1000` : cap GraphQL search results (GitHub search has practical limits)
+- `--max-search 5000` : cap on PRs/issues fetched (searched month by month)
+- `--include-private` : show private repository names
 
 ## Troubleshooting
 - If **completion counts look low**, ensure the token belongs to the same account and includes `repo` to access private items.

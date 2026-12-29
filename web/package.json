@@ -5,8 +5,9 @@
   "scripts": {
     "render": "node ./render-cards.mjs",
     "render:story": "node ./render-story.mjs",
-    "render:all": "npm run render && npm run render:story",
-    "serve": "node ./serve.mjs"
+    "render:all": "npm run render && npm run render:story && npm run render:video",
+    "serve": "node ./serve.mjs",
+    "render:video": "node ./render-video.mjs"
   },
   "dependencies": {
     "playwright": "^1.48.0"
