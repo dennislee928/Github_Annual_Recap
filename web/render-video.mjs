@@ -18,7 +18,7 @@ const port = 4175;
 fs.mkdirSync(outDir, { recursive: true });
 
 function ffmpeg(args, stdin = "ignore") {
-  const p = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: [stdin, "inherit", "inherit"] });
+  const p = spawn(process.env.FFMPEG_PATH || "ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: [stdin, "inherit", "inherit"] });
   const done = new Promise((resolve, reject) => {
     p.on("error", reject);
     p.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}`))));
