@@ -61,8 +61,8 @@ func (c *Client) SearchIssuesOpenedClosed(login string, from, to time.Time, maxR
 
 func (c *Client) searchPR(login, query string, maxResults int) ([]model.PRItem, error) {
 	const q = `
-query($q:String!, $after:String) {
-  search(query:$q, type:ISSUE, first:50, after:$after) {
+query($q:String!, $after:String, $first:Int!) {
+  search(query:$q, type:ISSUE, first:$first, after:$after) {
     issueCount
     pageInfo { hasNextPage endCursor }
     nodes {
@@ -84,6 +84,8 @@ query($q:String!, $after:String) {
 
 	var all []model.PRItem
 	var after *string
+	// Large pages can exceed GitHub's query time limit (502), so shrink on 5xx.
+	size := 40
 	for len(all) < maxResults {
 		type resp struct {
 			Search struct {
@@ -117,13 +119,17 @@ query($q:String!, $after:String) {
 			} `json:"search"`
 		}
 		var out resp
-		vars := map[string]any{"q": query}
+		vars := map[string]any{"q": query, "first": size}
 		if after != nil {
 			vars["after"] = *after
 		} else {
 			vars["after"] = nil
 		}
 		if err := c.doGraphQL(context.Background(), q, vars, &out); err != nil {
+			if size > 5 && isServerError(err) {
+				size /= 2
+				continue
+			}
 			return nil, err
 		}
 		for _, n := range out.Search.Nodes {

@@ -8,3 +8,4 @@
 web/recap.json
 node_modules/
 /web/out
+web/.DS_Store

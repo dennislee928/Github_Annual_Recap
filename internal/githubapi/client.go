@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -58,7 +59,7 @@ func (c *Client) doGraphQL(ctx context.Context, query string, variables map[stri
 		if err != nil {
 			return err
 		}
-		return fmt.Errorf("graphql http %d: %.200s", status, body)
+		return &httpError{status: status, body: body}
 	}
 
 	var envelope struct {
@@ -77,4 +78,16 @@ func (c *Client) doGraphQL(ctx context.Context, query string, variables map[stri
 		return fmt.Errorf("graphql decode data: %w", err)
 	}
 	return nil
+}
+
+type httpError struct {
+	status int
+	body   []byte
+}
+
+func (e *httpError) Error() string { return fmt.Sprintf("graphql http %d: %.200s", e.status, e.body) }
+
+func isServerError(err error) bool {
+	var e *httpError
+	return errors.As(err, &e) && e.status >= 500
 }
